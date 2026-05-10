@@ -1,5 +1,5 @@
 // Web APIs
-function createReadableStream() {
+export function createReadableStream() {
     return new ReadableStream({
         start(controller) {
             controller.enqueue("First chunk");

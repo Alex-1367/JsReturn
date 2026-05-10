@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather API Service - Working Locally</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .api-info {
+            background: #e8f4f8;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .api-info code {
+            background: #fff;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+
+        .search-section {
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px 15px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .weather-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .weather-card.show {
+            display: block;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .city-name {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .temperature {
+            font-size: 48px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .description {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 20px;
+            text-transform: capitalize;
+        }
+
+        .details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+        }
+
+        .detail-item {
+            text-align: center;
+        }
+
+        .detail-label {
+            font-size: 12px;
+            color: #888;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .unit-toggle {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .unit-btn {
+            padding: 5px 15px;
+            background: #f0f0f0;
+            color: #666;
+            font-size: 14px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .unit-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌤️ Weather API Service</h1>
+        <div class="subtitle">Complete example with URL, Headers, and SearchParams Web APIs</div>
+
+        <div class="api-info">
+            ✅ <strong>Your API Key is loaded!</strong> (Trial until May 17, 2026)<br>
+            📡 Server: Running on <code>http://127.0.0.1:5500</code> - No CORS issues!
+        </div>
+
+        <div class="search-section">
+            <div class="input-group">
+                <input type="text" id="cityInput" placeholder="Enter city name (e.g., London, Berlin, Tokyo)" value="Berlin">
+                <button onclick="getWeatherByCity()">Get Weather</button>
+            </div>
+            <div class="unit-toggle">
+                <button class="unit-btn active" onclick="setUnit('celsius')">°C</button>
+                <button class="unit-btn" onclick="setUnit('fahrenheit')">°F</button>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 10px; color: #666;">Fetching weather data...</p>
+        </div>
+
+        <div class="weather-card" id="weatherCard">
+            <div class="city-name" id="cityName"></div>
+            <div class="temperature" id="temperature"></div>
+            <div class="description" id="description"></div>
+            <div class="details">
+                <div class="detail-item">
+                    <div class="detail-label">Humidity</div>
+                    <div class="detail-value" id="humidity"></div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Wind Speed</div>
+                    <div class="detail-value" id="windSpeed"></div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Pressure</div>
+                    <div class="detail-value" id="pressure"></div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">Feels Like</div>
+                    <div class="detail-value" id="feelsLike"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+    </div>
+
+    <script>
+        // ============================================
+        // YOUR API KEY - DIRECT (No proxy needed on local server)
+        // ============================================
+        const API_KEY = '40fec4eedd514ac0af8130243261005';
+        let currentUnit = 'celsius';
+        
+        // ============================================
+        // Web API Functions (from your example)
+        // ============================================
+        
+        function createUrl() {
+            const url = new URL("https://example.com/path");
+            url.searchParams.set("key", "value");
+            console.log('✓ URL API Example:', url.toString());
+            return url;
+        }
+
+        function createSearchParams() {
+            const params = new URLSearchParams({
+                name: "John",
+                age: "30"
+            });
+            console.log('✓ URLSearchParams API Example:', Object.fromEntries(params));
+            return params;
+        }
+
+        function createHeaders() {
+            const headers = new Headers({
+                "Content-Type": "application/json",
+                "Authorization": "Bearer token123"
+            });
+            console.log('✓ Headers API Example:', Object.fromEntries(headers));
+            return headers;
+        }
+
+        // ============================================
+        // ApiService Class
+        // ============================================
+        
+        class ApiService {
+            constructor(baseUrl) {
+                this.baseUrl = baseUrl;
+            }
+            
+            buildUrl(path, params = {}) {
+                const url = new URL(`${this.baseUrl}${path}`);
+                Object.entries(params).forEach(([key, value]) => {
+                    if (value !== undefined && value !== null) {
+                        url.searchParams.set(key, value);
+                    }
+                });
+                return url;
+            }
+            
+            getHeaders(additionalHeaders = {}) {
+                const headers = new Headers({
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    ...additionalHeaders
+                });
+                return headers;
+            }
+            
+            async get(endpoint, queryParams = {}, headers = {}) {
+                const url = this.buildUrl(endpoint, queryParams);
+                const requestHeaders = this.getHeaders(headers);
+                
+                console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+                console.log('🌐 Web API Request');
+                console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+                console.log('📍 URL API:', url.toString());
+                console.log('🔍 URLSearchParams API:', Object.fromEntries(url.searchParams));
+                console.log('📋 Headers API:', Object.fromEntries(requestHeaders));
+                console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
+                
+                const response = await fetch(url.toString(), { 
+                    headers: requestHeaders 
+                });
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                return await response.json();
+            }
+        }
+
+        // ============================================
+        // Weather Service
+        // ============================================
+        
+        class WeatherService {
+            constructor(apiKey, unit = 'celsius') {
+                this.apiService = new ApiService('https://api.weatherapi.com/v1');
+                this.apiKey = apiKey;
+                this.unit = unit;
+            }
+            
+            setUnit(unit) {
+                this.unit = unit;
+            }
+            
+            async getWeatherByCity(city) {
+                if (!city || city.trim() === '') {
+                    throw new Error('Please enter a city name');
+                }
+                
+                console.log(`\n🎯 Fetching weather for: ${city}`);
+                
+                const params = {
+                    key: this.apiKey,
+                    q: city.trim()
+                };
+                
+                const data = await this.apiService.get('/current.json', params);
+                return this.transformWeatherData(data);
+            }
+            
+            transformWeatherData(data) {
+                const temp = this.unit === 'celsius' 
+                    ? data.current.temp_c 
+                    : data.current.temp_f;
+                const feelsLike = this.unit === 'celsius' 
+                    ? data.current.feelslike_c 
+                    : data.current.feelslike_f;
+                const windSpeed = this.unit === 'celsius' 
+                    ? `${data.current.wind_kph} km/h` 
+                    : `${data.current.wind_mph} mph`;
+                
+                return {
+                    city: data.location.name,
+                    country: data.location.country,
+                    temperature: Math.round(temp),
+                    feelsLike: Math.round(feelsLike),
+                    description: data.current.condition.text,
+                    humidity: data.current.humidity,
+                    windSpeed: windSpeed,
+                    pressure: data.current.pressure_mb,
+                    lastUpdated: data.current.last_updated
+                };
+            }
+        }
+
+        // ============================================
+        // UI Controller
+        // ============================================
+        
+        let weatherService = new WeatherService(API_KEY, 'celsius');
+        
+        function demonstrateWebAPIs() {
+            console.log('\n╔═══════════════════════════════════════════════════════════╗');
+            console.log('║     🌟 WEB APIS DEMONSTRATION - WORKING EXAMPLE          ║');
+            console.log('╚═══════════════════════════════════════════════════════════╝\n');
+            
+            createUrl();
+            createSearchParams();
+            createHeaders();
+            
+            console.log('\n📡 In the Weather Service, these APIs are used:');
+            console.log('   1️⃣ URL API - Builds the endpoint URL');
+            console.log('   2️⃣ URLSearchParams - Creates query string parameters');
+            console.log('   3️⃣ Headers API - Sets request headers');
+            console.log('   4️⃣ Fetch API - Makes the HTTP request\n');
+        }
+        
+        async function getWeatherByCity() {
+            const cityInput = document.getElementById('cityInput');
+            const city = cityInput.value;
+            
+            if (!city) {
+                showError('Please enter a city name');
+                return;
+            }
+            
+            showLoading(true);
+            hideError();
+            hideWeatherCard();
+            
+            try {
+                const weatherData = await weatherService.getWeatherByCity(city);
+                displayWeather(weatherData);
+                console.log('\n✅ Weather data fetched successfully!');
+                console.log('   Location:', weatherData.city, weatherData.country);
+                console.log('   Temperature:', weatherData.temperature);
+                console.log('   Conditions:', weatherData.description);
+            } catch (error) {
+                console.error('❌ Error:', error);
+                
+                if (error.message.includes('403')) {
+                    showError('API Key error: Your trial key may be expired or invalid. Please check your WeatherAPI.com account.');
+                    console.error('API Key used:', API_KEY);
+                } else if (error.message.includes('400') || error.message.includes('No matching location')) {
+                    showError(`City "${city}" not found. Please check the city name and try again.`);
+                } else {
+                    showError(`Failed to get weather data: ${error.message}`);
+                }
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        function displayWeather(data) {
+            document.getElementById('cityName').textContent = `${data.city}, ${data.country}`;
+            document.getElementById('temperature').textContent = `${data.temperature}°`;
+            document.getElementById('description').textContent = data.description;
+            document.getElementById('humidity').textContent = `${data.humidity}%`;
+            document.getElementById('windSpeed').textContent = data.windSpeed;
+            document.getElementById('pressure').textContent = `${data.pressure} hPa`;
+            document.getElementById('feelsLike').textContent = `${data.feelsLike}°`;
+            
+            const weatherIcon = getWeatherEmoji(data.description);
+            document.getElementById('cityName').innerHTML = `${data.city}, ${data.country} ${weatherIcon}`;
+            
+            showWeatherCard();
+        }
+        
+        function getWeatherEmoji(description) {
+            const emojiMap = {
+                'clear': '☀️', 'sunny': '☀️', 'cloud': '☁️', 'overcast': '☁️',
+                'rain': '🌧️', 'drizzle': '🌦️', 'thunder': '⛈️', 'snow': '❄️',
+                'mist': '🌫️', 'fog': '🌫️', 'partly cloudy': '⛅'
+            };
+            
+            const lowerDesc = description.toLowerCase();
+            for (const [key, emoji] of Object.entries(emojiMap)) {
+                if (lowerDesc.includes(key)) return emoji;
+            }
+            return '🌡️';
+        }
+        
+        function setUnit(unit) {
+            weatherService.setUnit(unit);
+            
+            document.querySelectorAll('.unit-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            const cityInput = document.getElementById('cityInput');
+            if (cityInput.value && document.getElementById('weatherCard').style.display !== 'none') {
+                getWeatherByCity();
+            }
+        }
+        
+        function showLoading(show) {
+            const loadingEl = document.getElementById('loading');
+            if (show) {
+                loadingEl.classList.add('show');
+            } else {
+                loadingEl.classList.remove('show');
+            }
+        }
+        
+        function showError(message) {
+            const errorEl = document.getElementById('errorMessage');
+            errorEl.textContent = message;
+            errorEl.classList.add('show');
+            setTimeout(() => {
+                errorEl.classList.remove('show');
+            }, 8000);
+        }
+        
+        function hideError() {
+            const errorEl = document.getElementById('errorMessage');
+            errorEl.classList.remove('show');
+        }
+        
+        function showWeatherCard() {
+            const cardEl = document.getElementById('weatherCard');
+            cardEl.classList.add('show');
+        }
+        
+        function hideWeatherCard() {
+            const cardEl = document.getElementById('weatherCard');
+            cardEl.classList.remove('show');
+        }
+        
+        // Enter key support
+        document.getElementById('cityInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                getWeatherByCity();
+            }
+        });
+        
+        // Test API key directly
+        async function testApiKey() {
+            try {
+                const testUrl = `https://api.weatherapi.com/v1/current.json?key=${API_KEY}&q=London`;
+                console.log('Testing API key with URL:', testUrl.replace(API_KEY, '[HIDDEN]'));
+                
+                const response = await fetch(testUrl);
+                console.log('Test response status:', response.status);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('✅ API key is VALID! Weather in London:', data.current.temp_c, '°C');
+                    return true;
+                } else {
+                    console.log('❌ API key test failed with status:', response.status);
+                    return false;
+                }
+            } catch (error) {
+                console.error('❌ API test error:', error);
+                return false;
+            }
+        }
+        
+        window.addEventListener('DOMContentLoaded', async () => {
+            console.clear();
+            console.log('╔═══════════════════════════════════════════════════════════╗');
+            console.log('║     🚀 WEATHER APP - LOCAL SERVER RUNNING                 ║');
+            console.log('╚═══════════════════════════════════════════════════════════╝\n');
+            
+            console.log('📁 Server URL:', window.location.href);
+            console.log('🔑 API Key (first 8 chars):', API_KEY.substring(0, 8) + '...');
+            
+            demonstrateWebAPIs();
+            
+            // Test the API key first
+            const isKeyValid = await testApiKey();
+            
+            if (isKeyValid) {
+                console.log('\n🎉 Your API key is working! Fetching weather for Berlin...\n');
+                setTimeout(() => {
+                    getWeatherByCity();
+                }, 500);
+            } else {
+                console.log('\n⚠️ Your API key may have issues. Please check:');
+                console.log('   1. Is your trial still active? (Ends May 17, 2026)');
+                console.log('   2. Did you copy the key correctly?');
+                console.log('   3. Visit https://www.weatherapi.com/my/ to check your account\n');
+                showError('⚠️ API key test failed. Your trial key may be expired or invalid. Please check your WeatherAPI.com account.');
+            }
+        });
+    </script>
+</body>
+</html>

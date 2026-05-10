@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Download Text File</title>
+</head>
+<body>
+    <h1>Text File Download Example</h1>
+    <button onclick="downloadFile()">Download hello.txt</button>
+    
+    <script>
+        function createBlob() {
+            return new Blob(["Hello, world!"], { type: "text/plain" });
+        }
+
+        function downloadFile() {
+            const blob = createBlob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'hello.txt';
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Auto-download when page loads (optional)
+        // downloadFile();
+    </script>
+</body>
+</html>

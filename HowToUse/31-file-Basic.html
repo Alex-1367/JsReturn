@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Creator Demo - Create & Download Files</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .file-info {
+            background: #f0f0f0;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-family: monospace;
+        }
+        
+        .file-info p {
+            margin: 5px 0;
+        }
+        
+        .file-info strong {
+            color: #667eea;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .download-link {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: #4CAF50;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+        
+        .download-link:hover {
+            background: #45a049;
+        }
+        
+        .preview {
+            margin-top: 20px;
+            padding: 15px;
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            border-radius: 5px;
+        }
+        
+        .preview h3 {
+            margin-top: 0;
+            color: #856404;
+        }
+        
+        .button-group {
+            margin: 20px 0;
+        }
+        
+        hr {
+            margin: 20px 0;
+            border: none;
+            border-top: 1px solid #ddd;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 File Creator Demo</h1>
+        <div class="subtitle">Create, preview, and download files using the Web File API</div>
+        
+        <div class="file-info" id="fileInfo">
+            <p><strong>📁 File Name:</strong> <span id="fileName">-</span></p>
+            <p><strong>📝 File Type:</strong> <span id="fileType">-</span></p>
+            <p><strong>📊 File Size:</strong> <span id="fileSize">-</span> bytes</p>
+            <p><strong>🕒 Last Modified:</strong> <span id="lastModified">-</span></p>
+            <p><strong>📄 Content Preview:</strong> "<span id="fileContent">-</span>"</p>
+        </div>
+        
+        <div class="button-group">
+            <button onclick="createAndDisplayFile()">✨ Create New File</button>
+            <button onclick="downloadFile()">💾 Download File</button>
+            <button onclick="createAndDownload()">⚡ Create & Download</button>
+        </div>
+        
+        <div id="preview" class="preview" style="display: none;">
+            <h3>🔗 Object URL Preview</h3>
+            <p>File URL created: <code id="objectUrl"></code></p>
+            <a href="#" id="downloadLink" class="download-link">Click to Download</a>
+            <button onclick="revokeUrl()" style="background: #dc3545; margin-left: 10px;">🗑️ Revoke URL</button>
+            <div id="successMessage" class="success" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        // Global variable to store the current file and its object URL
+        let currentFile = null;
+        let currentObjectUrl = null;
+        
+        // Function from the example
+        function createFile() {
+            return new File(["Hello! This file was created at " + new Date().toLocaleString()], 
+                "document_" + Date.now() + ".txt", {
+                type: "text/plain",
+                lastModified: Date.now()
+            });
+        }
+        
+        // Display file information
+        function displayFileInfo(file) {
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileType').textContent = file.type || 'text/plain';
+            document.getElementById('fileSize').textContent = file.size;
+            document.getElementById('lastModified').textContent = new Date(file.lastModified).toLocaleString();
+            
+            // Read and display file content
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                document.getElementById('fileContent').textContent = event.target.result;
+            };
+            reader.readAsText(file);
+        }
+        
+        // Create and display file
+        function createAndDisplayFile() {
+            // Create new file
+            currentFile = createFile();
+            
+            // Display file information
+            displayFileInfo(currentFile);
+            
+            // Show success message
+            showTemporaryMessage('✅ File created successfully!', 'success');
+            
+            // If there was a previous object URL, revoke it
+            if (currentObjectUrl) {
+                URL.revokeObjectURL(currentObjectUrl);
+                currentObjectUrl = null;
+            }
+            
+            // Hide preview section until needed
+            document.getElementById('preview').style.display = 'none';
+        }
+        
+        // Create object URL for download
+        function setupObjectUrl() {
+            if (!currentFile) {
+                alert('Please create a file first!');
+                return false;
+            }
+            
+            // Revoke old URL if exists
+            if (currentObjectUrl) {
+                URL.revokeObjectURL(currentObjectUrl);
+            }
+            
+            // Create new object URL
+            currentObjectUrl = URL.createObjectURL(currentFile);
+            
+            // Update preview section
+            document.getElementById('objectUrl').textContent = currentObjectUrl;
+            const downloadLink = document.getElementById('downloadLink');
+            downloadLink.href = currentObjectUrl;
+            downloadLink.download = currentFile.name;
+            downloadLink.textContent = `Download ${currentFile.name}`;
+            
+            // Show preview section
+            document.getElementById('preview').style.display = 'block';
+            
+            return true;
+        }
+        
+        // Download file using object URL
+        function downloadFile() {
+            if (setupObjectUrl()) {
+                // Trigger download by clicking the link
+                const downloadLink = document.getElementById('downloadLink');
+                downloadLink.click();
+                
+                showTemporaryMessage('📥 Download started!', 'success');
+            }
+        }
+        
+        // Create and download directly
+        function createAndDownload() {
+            createAndDisplayFile();
+            setTimeout(() => {
+                downloadFile();
+            }, 100);
+        }
+        
+        // Revoke object URL
+        function revokeUrl() {
+            if (currentObjectUrl) {
+                URL.revokeObjectURL(currentObjectUrl);
+                currentObjectUrl = null;
+                document.getElementById('preview').style.display = 'none';
+                showTemporaryMessage('🔒 Object URL revoked and memory cleaned up!', 'success');
+            }
+        }
+        
+        // Show temporary message
+        function showTemporaryMessage(message, type) {
+            const msgDiv = document.getElementById('successMessage');
+            msgDiv.textContent = message;
+            msgDiv.style.display = 'block';
+            msgDiv.className = 'success';
+            
+            setTimeout(() => {
+                msgDiv.style.display = 'none';
+            }, 2000);
+        }
+        
+        // Initialize with a demo file on page load
+        window.addEventListener('load', () => {
+            createAndDisplayFile();
+            console.log('Page loaded - demo file created');
+            console.log('File API supported:', window.File && window.FileReader && window.FileList && window.Blob);
+        });
+        
+        // Clean up on page unload
+        window.addEventListener('beforeunload', () => {
+            if (currentObjectUrl) {
+                URL.revokeObjectURL(currentObjectUrl);
+            }
+        });
+        
+        // Additional demo: Create custom file with user input
+        function createCustomFile(content, filename) {
+            return new File([content], filename, {
+                type: "text/plain",
+                lastModified: Date.now()
+            });
+        }
+        
+        // Example of creating a file with different content
+        console.log('Example usage:');
+        const exampleFile = createFile();
+        console.log('File name:', exampleFile.name);
+        console.log('File type:', exampleFile.type);
+        console.log('File size:', exampleFile.size, 'bytes');
+    </script>
+</body>
+</html>

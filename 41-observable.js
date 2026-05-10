@@ -1,4 +1,4 @@
-function createObservable() {
+export function createObservable() {
     return {
         subscribe(callback) {
             let count = 0;
@@ -11,6 +11,3 @@ function createObservable() {
         }
     };
 }
-
-const observable = createObservable();
-observable.subscribe(console.log);

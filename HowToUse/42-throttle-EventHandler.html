@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Throttled Scroll Event Handler Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 20px;
+            z-index: 10;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.5rem;
+        }
+
+        .info-panel {
+            background: #f0f0f0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-family: monospace;
+            font-size: 14px;
+        }
+
+        .info-label {
+            font-weight: bold;
+            color: #555;
+        }
+
+        .info-value {
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .content {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .stats {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+
+        .stat-box {
+            flex: 1;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .scroll-area {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            background: #fafafa;
+        }
+
+        .card {
+            background: white;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: translateX(5px);
+        }
+
+        .card h3 {
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .card p {
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .log-area {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .log-title {
+            color: #4ec9b0;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .log-entry {
+            margin: 5px 0;
+            padding: 3px;
+            border-left: 2px solid #4ec9b0;
+            padding-left: 8px;
+            font-size: 11px;
+        }
+
+        .button-group {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #5a67d8;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Throttled Scroll Event Handler</h1>
+            <div class="info-panel">
+                <div class="info-row">
+                    <span class="info-label">Throttle Limit:</span>
+                    <span class="info-value">200ms</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">How it works:</span>
+                    <span class="info-value">Function fires at most once every 200ms</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Status:</span>
+                    <span class="info-value" id="statusBadge">● Active</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-number" id="scrollCount">0</div>
+                    <div class="stat-label">Total Scroll Events</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="throttledCount">0</div>
+                    <div class="stat-label">Throttled Executions</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="scrollPosition">0</div>
+                    <div class="stat-label">Scroll Position (px)</div>
+                </div>
+            </div>
+
+            <div class="scroll-area" id="scrollableArea">
+                <div class="card">
+                    <h3>📜 Section 1: Introduction</h3>
+                    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p>
+                </div>
+                <div class="card">
+                    <h3>🎯 Section 2: Features</h3>
+                    <p>This demo shows how throttling works with scroll events. Try scrolling quickly and watch how the throttled function executes less frequently than raw scroll events.</p>
+                </div>
+                <div class="card">
+                    <h3>⚡ Section 3: Performance</h3>
+                    <p>Without throttling, scroll events can fire hundreds of times per second. Throttling limits execution to once every 200ms, greatly improving performance.</p>
+                </div>
+                <div class="card">
+                    <h3>💡 Section 4: Use Cases</h3>
+                    <p>Common use cases include: lazy loading images, infinite scroll, parallax effects, scroll-based animations, and updating UI elements based on scroll position.</p>
+                </div>
+                <div class="card">
+                    <h3>🔧 Section 5: Technical Details</h3>
+                    <p>The throttled function executes immediately on first call, then ignores subsequent calls until the cooldown period (200ms) has passed.</p>
+                </div>
+                <div class="card">
+                    <h3>📊 Section 6: Statistics</h3>
+                    <p>Watch the counters above to see the difference between total scroll events (unthrottled) and actual function executions (throttled).</p>
+                </div>
+                <div class="card">
+                    <h3>🎨 Section 7: Interactive Demo</h3>
+                    <p>Try scrolling up and down rapidly. You'll notice the throttled counter increases much slower than the total scroll events counter.</p>
+                </div>
+                <div class="card">
+                    <h3>🚀 Section 8: Conclusion</h3>
+                    <p>Throttling is essential for scroll handlers to prevent performance bottlenecks and provide smooth user experiences.</p>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button onclick="resetCounters()">🔄 Reset Counters</button>
+                <button onclick="clearLog()">🗑️ Clear Log</button>
+            </div>
+
+            <div class="log-area">
+                <div class="log-title">📝 Event Log (Last 10 events)</div>
+                <div id="logEntries">
+                    <div class="log-entry">✨ Ready! Start scrolling...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Throttle function implementation
+        function createThrottledFunction(fn, limit) {
+            let inThrottle;
+            
+            return function(...args) {
+                if (!inThrottle) {
+                    fn.apply(this, args);
+                    inThrottle = setTimeout(() => inThrottle = false, limit);
+                }
+            };
+        }
+
+        // Counters
+        let totalScrollEvents = 0;
+        let throttledExecutions = 0;
+        
+        // DOM elements
+        const scrollableArea = document.getElementById('scrollableArea');
+        const scrollCountEl = document.getElementById('scrollCount');
+        const throttledCountEl = document.getElementById('throttledCount');
+        const scrollPositionEl = document.getElementById('scrollPosition');
+        const logEntriesEl = document.getElementById('logEntries');
+        
+        // Function to add log entry
+        function addLog(message, type = 'info') {
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            const timestamp = new Date().toLocaleTimeString();
+            logEntry.innerHTML = `[${timestamp}] ${message}`;
+            
+            if (type === 'throttled') {
+                logEntry.style.borderLeftColor = '#4ec9b0';
+                logEntry.style.color = '#4ec9b0';
+            } else if (type === 'scroll') {
+                logEntry.style.borderLeftColor = '#ce9178';
+                logEntry.style.color = '#ce9178';
+            }
+            
+            logEntriesEl.insertBefore(logEntry, logEntriesEl.firstChild);
+            
+            // Keep only last 10 entries
+            while (logEntriesEl.children.length > 10) {
+                logEntriesEl.removeChild(logEntriesEl.lastChild);
+            }
+        }
+        
+        // Raw scroll handler (for counting only)
+        function rawScrollHandler() {
+            totalScrollEvents++;
+            scrollCountEl.textContent = totalScrollEvents;
+            
+            const scrollTop = scrollableArea.scrollTop;
+            scrollPositionEl.textContent = scrollTop;
+            
+            // Only log every 10th raw scroll event to avoid log spam
+            if (totalScrollEvents % 10 === 0) {
+                addLog(`📊 Raw scroll #${totalScrollEvents} at position ${scrollTop}px`, 'scroll');
+            }
+        }
+        
+        // Throttled scroll handler (the actual function we want to throttle)
+        function throttledScrollHandler() {
+            throttledExecutions++;
+            throttledCountEl.textContent = throttledExecutions;
+            
+            const scrollTop = scrollableArea.scrollTop;
+            const timestamp = new Date().toLocaleTimeString();
+            
+            addLog(`🎯 THROTTLED EXECUTION #${throttledExecutions} at ${timestamp} (scroll: ${scrollTop}px)`, 'throttled');
+            
+            // Simulate some work that would normally be done
+            console.log(`Throttled function executed: scroll position = ${scrollTop}px`);
+            
+            // Optional: Visual feedback - change scroll area border briefly
+            scrollableArea.style.borderColor = '#4ec9b0';
+            setTimeout(() => {
+                scrollableArea.style.borderColor = '#e0e0e0';
+            }, 100);
+        }
+        
+        // Create throttled version
+        const throttledHandler = createThrottledFunction(throttledScrollHandler, 200);
+        
+        // Combined scroll event listener
+        scrollableArea.addEventListener('scroll', () => {
+            // Count ALL scroll events (unthrottled)
+            rawScrollHandler();
+            
+            // Execute the throttled function
+            throttledHandler();
+        });
+        
+        // Reset counters
+        function resetCounters() {
+            totalScrollEvents = 0;
+            throttledExecutions = 0;
+            scrollCountEl.textContent = '0';
+            throttledCountEl.textContent = '0';
+            scrollPositionEl.textContent = '0';
+            addLog('🔄 Counters reset!', 'info');
+        }
+        
+        // Clear log
+        function clearLog() {
+            logEntriesEl.innerHTML = '<div class="log-entry">📝 Log cleared. Start scrolling...</div>';
+            addLog('🗑️ Log cleared', 'info');
+        }
+        
+        // Initial scroll position display
+        scrollPositionEl.textContent = '0';
+        
+        // Add keyboard shortcut info
+        addLog('💡 Tip: Scroll quickly to see throttling in action!', 'info');
+        addLog(`⚙️ Throttle limit: 200ms - function executes at most once per ${200}ms`, 'info');
+        
+        // Update status badge with current time
+        function updateStatusBadge() {
+            const badge = document.getElementById('statusBadge');
+            if (badge) {
+                const now = new Date();
+                badge.textContent = `● Active (${now.toLocaleTimeString()})`;
+            }
+            setTimeout(updateStatusBadge, 1000);
+        }
+        updateStatusBadge();
+    </script>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debounced Search Example</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .search-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .results {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            min-height: 100px;
+        }
+        
+        .results h3 {
+            margin: 0 0 10px 0;
+            color: #555;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .search-result {
+            background: white;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 6px;
+            border-left: 3px solid #667eea;
+            font-size: 14px;
+            color: #333;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .status {
+            margin-top: 15px;
+            padding: 10px;
+            background: #fff3cd;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #856404;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-icon {
+            font-size: 18px;
+        }
+        
+        .counter {
+            font-family: monospace;
+            font-size: 12px;
+            color: #999;
+            margin-top: 10px;
+            text-align: right;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        button {
+            background: none;
+            border: none;
+            color: #667eea;
+            cursor: pointer;
+            font-size: 12px;
+            margin-top: 10px;
+            padding: 5px 10px;
+            border-radius: 5px;
+            transition: background 0.2s;
+        }
+        
+        button:hover {
+            background: #f0f0f0;
+        }
+        
+        .badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>
+            🔍 Debounced Search 
+            <span class="badge">500ms delay</span>
+        </h1>
+        <div class="subtitle">
+            Start typing - search will only trigger after you stop typing for 500ms
+        </div>
+        
+        <div class="search-group">
+            <label for="searchInput">What are you looking for?</label>
+            <input 
+                type="text" 
+                id="searchInput" 
+                placeholder="e.g., JavaScript, React, Python..."
+                autocomplete="off"
+            >
+        </div>
+        
+        <div class="results">
+            <h3>📋 Search Results</h3>
+            <div id="searchResults">
+                <div class="search-result" style="color: #999;">
+                    Your search results will appear here...
+                </div>
+            </div>
+        </div>
+        
+        <div class="status" id="status">
+            <span class="status-icon">⏳</span>
+            <span id="statusText">Ready to search</span>
+        </div>
+        
+        <div class="counter" id="counter">
+            API calls made: <span id="apiCallCount">0</span>
+        </div>
+        
+        <div style="text-align: center; margin-top: 20px;">
+            <button id="clearBtn">🗑️ Clear search</button>
+        </div>
+    </div>
+
+    <script>
+        // Debounce function
+        function createDebouncedFunction(fn, delay) {
+            let timeoutId;
+            
+            return function(...args) {
+                clearTimeout(timeoutId);
+                timeoutId = setTimeout(() => fn.apply(this, args), delay);
+            };
+        }
+        
+        // Mock API call counter
+        let apiCallCount = 0;
+        
+        // Simulate search API call
+        function searchAPI(query) {
+            apiCallCount++;
+            updateCounter();
+            
+            console.log(`🔍 Searching for: "${query}" at ${new Date().toLocaleTimeString()}`);
+            
+            // Simulate API response with mock data
+            const mockResults = getMockResults(query);
+            
+            // Update UI with results
+            displayResults(query, mockResults);
+            updateStatus(`Search completed for "${query}"`, '✅');
+        }
+        
+        // Mock database of items
+        function getMockResults(query) {
+            if (!query.trim()) return [];
+            
+            const database = [
+                'JavaScript - The Definitive Guide',
+                'React - The Complete Guide',
+                'Python for Data Science',
+                'HTML & CSS Crash Course',
+                'Node.js Backend Development',
+                'TypeScript Practical Guide',
+                'Vue.js Mastery',
+                'Angular - The Full Stack',
+                'Docker & Kubernetes',
+                'SQL Database Design'
+            ];
+            
+            const lowercaseQuery = query.toLowerCase();
+            return database.filter(item => 
+                item.toLowerCase().includes(lowercaseQuery)
+            );
+        }
+        
+        function displayResults(query, results) {
+            const resultsContainer = document.getElementById('searchResults');
+            
+            if (!query.trim()) {
+                resultsContainer.innerHTML = '<div class="search-result" style="color: #999;">Start typing to see results...</div>';
+                return;
+            }
+            
+            if (results.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div class="search-result" style="color: #999;">
+                        😕 No results found for "${query}"
+                    </div>
+                `;
+                return;
+            }
+            
+            resultsContainer.innerHTML = results.map(result => `
+                <div class="search-result">
+                    📚 ${result}
+                </div>
+            `).join('');
+        }
+        
+        function updateStatus(message, emoji = '⏳') {
+            const statusText = document.getElementById('statusText');
+            const statusIcon = document.querySelector('.status-icon');
+            statusText.textContent = message;
+            statusIcon.textContent = emoji;
+            
+            // Reset status text after 2 seconds
+            setTimeout(() => {
+                if (statusText.textContent === message) {
+                    statusText.textContent = 'Ready to search';
+                    document.querySelector('.status-icon').textContent = '⏳';
+                }
+            }, 2000);
+        }
+        
+        function updateCounter() {
+            document.getElementById('apiCallCount').textContent = apiCallCount;
+        }
+        
+        // Create debounced search function
+        const debouncedSearch = createDebouncedFunction(searchAPI, 500);
+        
+        // Get DOM elements
+        const searchInput = document.getElementById('searchInput');
+        
+        // Add input event listener
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value;
+            
+            if (query.trim() === '') {
+                displayResults('', []);
+                updateStatus('Waiting for input...', '⌨️');
+            } else {
+                updateStatus(`Typing... will search after 500ms of inactivity`, '⌨️');
+                debouncedSearch(query);
+            }
+        });
+        
+        // Clear button functionality
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            searchInput.value = '';
+            displayResults('', []);
+            updateStatus('Search cleared', '🗑️');
+            apiCallCount = 0;
+            updateCounter();
+            searchInput.focus();
+        });
+        
+        // Optional: Show debounce in action with console logs
+        console.log('🚀 Debounced search ready! Start typing to see how it works.');
+        console.log('Notice how "searchAPI" only runs after you stop typing for 500ms');
+    </script>
+</body>
+</html>

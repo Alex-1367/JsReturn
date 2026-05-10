@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ReadableStream Demo</title>
+</head>
+<body>
+    <button onclick="demoBasicUsage()">Basic Usage</button>
+    <button onclick="demoCancelStream()">Cancel Stream</button>
+    <button onclick="demoTransformStream()">Transform Stream</button>
+    <pre id="output"></pre>
+
+    <script>
+        function createReadableStream() {
+            return new ReadableStream({
+                start(controller) {
+                    controller.enqueue("First chunk");
+                    controller.enqueue("Second chunk");
+                    controller.close();
+                }
+            });
+        }
+        
+        function log(msg) {
+            const output = document.getElementById('output');
+            output.textContent += msg + '\n';
+        }
+        
+        async function demoBasicUsage() {
+            log("=== Basic Usage ===");
+            const stream = createReadableStream();
+            const reader = stream.getReader();
+            
+            let result = await reader.read();
+            while (!result.done) {
+                log(`Read: ${result.value}`);
+                result = await reader.read();
+            }
+            log("Stream complete!\n");
+        }
+        
+        async function demoCancelStream() {
+            log("=== Cancel Stream ===");
+            const stream = createReadableStream();
+            const reader = stream.getReader();
+            
+            const first = await reader.read();
+            log(`Read: ${first.value}`);
+            
+            await reader.cancel("User cancelled");
+            log("Stream cancelled\n");
+        }
+        
+        async function demoTransformStream() {
+            log("=== Transform Stream ===");
+            const source = createReadableStream();
+            const transform = new TransformStream({
+                transform(chunk, controller) {
+                    controller.enqueue(`[PROCESSED] ${chunk.toUpperCase()}`);
+                }
+            });
+            
+            const transformed = source.pipeThrough(transform);
+            const reader = transformed.getReader();
+            
+            let result = await reader.read();
+            while (!result.done) {
+                log(`Transformed: ${result.value}`);
+                result = await reader.read();
+            }
+            log("Transformation complete!\n");
+        }
+    </script>
+</body>
+</html>

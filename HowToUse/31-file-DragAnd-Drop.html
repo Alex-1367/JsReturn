@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drag & Drop File Uploader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .dropzone {
+            background: white;
+            border-radius: 20px;
+            padding: 60px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+        
+        .dropzone:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+        
+        .dropzone.drag-over {
+            background: #e8f5e9;
+            border: 3px solid #4CAF50;
+            transform: scale(1.02);
+        }
+        
+        .dropzone-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        
+        .dropzone-text {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .dropzone-subtext {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .file-list {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .file-item {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+        
+        .file-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+        
+        .file-info {
+            flex: 1;
+        }
+        
+        .file-name {
+            font-weight: bold;
+            color: #495057;
+            margin-bottom: 5px;
+        }
+        
+        .file-details {
+            font-size: 12px;
+            color: #6c757d;
+        }
+        
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .btn-success {
+            background: #28a745;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+        }
+        
+        .stats {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e9ecef;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .logs {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .log-entry {
+            padding: 5px;
+            margin: 5px 0;
+            border-left: 3px solid #007bff;
+            background: white;
+        }
+        
+        h2 {
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>📁 Drag & Drop File Uploader</h2>
+        
+        <div id="dropzone" class="dropzone">
+            <div class="dropzone-icon">📂</div>
+            <div class="dropzone-text">Drag & drop files here</div>
+            <div class="dropzone-subtext">or click to select files</div>
+            <input type="file" id="fileInput" multiple style="display: none;">
+        </div>
+        
+        <div class="file-list">
+            <h3>📄 Uploaded Files (<span id="fileCount">0</span>)</h3>
+            <div id="fileList"></div>
+            
+            <div class="button-group">
+                <button id="clearAllBtn" class="btn-danger">🗑️ Clear All</button>
+                <button id="addTestFileBtn" class="btn-success">🧪 Add Test File</button>
+            </div>
+        </div>
+        
+        <div class="stats" id="stats">
+            <strong>📊 Statistics</strong><br>
+            Total files: <span id="totalFiles">0</span> | 
+            Total size: <span id="totalSize">0</span> bytes
+        </div>
+        
+        <div class="logs">
+            <strong>📋 Activity Log:</strong>
+            <div id="logMessages"></div>
+        </div>
+    </div>
+
+    <script>
+        // Store files
+        let files = [];
+        
+        // DOM elements
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const fileListDiv = document.getElementById('fileList');
+        const logMessagesDiv = document.getElementById('logMessages');
+        const fileCountSpan = document.getElementById('fileCount');
+        const totalFilesSpan = document.getElementById('totalFiles');
+        const totalSizeSpan = document.getElementById('totalSize');
+        
+        // Helper: Format file size
+        function formatSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // Helper: Add log message
+        function addLog(message, type = 'info') {
+            const log = document.createElement('div');
+            log.className = 'log-entry';
+            log.style.borderLeftColor = type === 'error' ? '#dc3545' : (type === 'success' ? '#28a745' : '#007bff');
+            log.innerHTML = `<strong>[${new Date().toLocaleTimeString()}]</strong> ${message}`;
+            logMessagesDiv.appendChild(log);
+            logMessagesDiv.scrollTop = logMessagesDiv.scrollHeight;
+        }
+        
+        // Helper: Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Preview file
+        window.previewFile = function(index) {
+            const file = files[index];
+            addLog(`Previewing: ${file.name}`, 'info');
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const win = window.open();
+                win.document.write(`
+                    <html>
+                    <head><title>${escapeHtml(file.name)}</title></head>
+                    <body style="font-family: monospace; padding: 20px;">
+                        <h2>${escapeHtml(file.name)}</h2>
+                        <p>Size: ${formatSize(file.size)} | Type: ${file.type || 'text/plain'}</p>
+                        <hr>
+                        <pre style="background: #f4f4f4; padding: 15px; overflow: auto;">${escapeHtml(e.target.result)}</pre>
+                    </body>
+                    </html>
+                `);
+            };
+            reader.readAsText(file);
+        };
+        
+        // Remove file
+        window.removeFile = function(index) {
+            const fileName = files[index].name;
+            files.splice(index, 1);
+            updateDisplay();
+            addLog(`Removed: ${fileName}`, 'info');
+        };
+        
+        // Download file
+        window.downloadFile = function(index) {
+            const file = files[index];
+            const url = URL.createObjectURL(file);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = file.name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            addLog(`Downloaded: ${file.name}`, 'success');
+        };
+        
+        // Update display
+        function updateDisplay() {
+            // Update file list
+            if (files.length === 0) {
+                fileListDiv.innerHTML = '<p style="text-align: center; color: #999;">No files uploaded yet</p>';
+                fileCountSpan.textContent = '0';
+                totalFilesSpan.textContent = '0';
+                totalSizeSpan.textContent = '0 Bytes';
+                return;
+            }
+            
+            let html = '';
+            let totalSize = 0;
+            
+            files.forEach((file, index) => {
+                totalSize += file.size;
+                html += `
+                    <div class="file-item">
+                        <div class="file-info">
+                            <div class="file-name">📄 ${escapeHtml(file.name)}</div>
+                            <div class="file-details">
+                                ${formatSize(file.size)} | Type: ${file.type || 'text/plain'}
+                            </div>
+                        </div>
+                        <div>
+                            <button onclick="previewFile(${index})">👁️ Preview</button>
+                            <button onclick="downloadFile(${index})">💾 Download</button>
+                            <button onclick="removeFile(${index})" class="btn-danger">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            fileListDiv.innerHTML = html;
+            fileCountSpan.textContent = files.length;
+            totalFilesSpan.textContent = files.length;
+            totalSizeSpan.textContent = formatSize(totalSize);
+        }
+        
+        // Add files to collection
+        function addFiles(newFiles) {
+            const addedFiles = Array.from(newFiles);
+            files.push(...addedFiles);
+            updateDisplay();
+            addLog(`✅ Added ${addedFiles.length} file(s). Total: ${files.length} files`, 'success');
+            
+            // Log each file
+            addedFiles.forEach(file => {
+                addLog(`  📄 ${file.name} (${formatSize(file.size)})`, 'info');
+            });
+        }
+        
+        // ============ DRAG & DROP HANDLERS ============
+        
+        // Prevent default behavior for drag events
+        window.addEventListener('dragover', (e) => {
+            e.preventDefault();
+        });
+        
+        window.addEventListener('drop', (e) => {
+            e.preventDefault();
+        });
+        
+        // Visual feedback
+        dropzone.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.add('drag-over');
+            addLog('🔵 File dragged over dropzone', 'info');
+        });
+        
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.add('drag-over');
+        });
+        
+        dropzone.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.remove('drag-over');
+            addLog('⚪ File left dropzone', 'info');
+        });
+        
+        // MAIN DROP HANDLER - Access dropped files directly
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropzone.classList.remove('drag-over');
+            
+            const droppedFiles = e.dataTransfer.files;
+            
+            if (droppedFiles && droppedFiles.length > 0) {
+                addLog(`📁 Dropped ${droppedFiles.length} file(s) directly!`, 'success');
+                addFiles(droppedFiles);
+            } else {
+                addLog('⚠️ No files detected in drop. Opening file dialog...', 'info');
+                fileInput.click();
+            }
+        });
+        
+        // Click to select files
+        dropzone.addEventListener('click', () => {
+            addLog('🖱️ Click detected - opening file dialog', 'info');
+            fileInput.click();
+        });
+        
+        // File input handler
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                addLog(`📁 Selected ${e.target.files.length} file(s) from dialog`, 'success');
+                addFiles(e.target.files);
+                fileInput.value = ''; // Reset
+            }
+        });
+        
+        // Clear all files
+        document.getElementById('clearAllBtn').addEventListener('click', () => {
+            files = [];
+            updateDisplay();
+            addLog('🗑️ Cleared all files', 'info');
+        });
+        
+        // Add test file
+        document.getElementById('addTestFileBtn').addEventListener('click', () => {
+            const testContent = `This is a test file
+Created at: ${new Date().toLocaleString()}
+This demonstrates that the file handling works perfectly!`;
+            
+            const testFile = new File([testContent], `test_${Date.now()}.txt`, { type: 'text/plain' });
+            addFiles([testFile]);
+            addLog('🧪 Added test file', 'success');
+        });
+        
+        // Initial log
+        addLog('✅ Page loaded successfully!', 'success');
+        addLog('💡 Drag & drop files directly onto the dropzone', 'info');
+        addLog('💡 Or click to select files via file dialog', 'info');
+        addLog('🎉 Both methods work perfectly!', 'success');
+    </script>
+</body>
+</html>

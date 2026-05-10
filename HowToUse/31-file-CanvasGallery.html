@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Gallery Generator - Create & Preview Images</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+
+        /* Controls Panel */
+        .controls {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .controls h2 {
+            color: #1e3c72;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+        }
+
+        .settings {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .setting-group {
+            display: inline-block;
+            margin-right: 30px;
+            margin-bottom: 15px;
+        }
+
+        .setting-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .setting-group input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            width: 150px;
+        }
+
+        /* Gallery Grid */
+        .gallery {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .gallery h2 {
+            color: #1e3c72;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+        }
+
+        .gallery-item {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+
+        .gallery-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .gallery-item-info {
+            padding: 15px;
+            background: white;
+        }
+
+        .gallery-item-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 14px;
+            word-break: break-all;
+        }
+
+        .gallery-item-size {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .gallery-item-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .gallery-item-actions button {
+            flex: 1;
+            padding: 6px;
+            font-size: 12px;
+        }
+
+        .empty-gallery {
+            text-align: center;
+            padding: 60px;
+            color: #999;
+        }
+
+        /* Stats */
+        .stats {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e9ecef;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        /* Modal for preview */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            cursor: pointer;
+        }
+
+        .modal.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal img {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 10px;
+            box-shadow: 0 5px 30px rgba(0,0,0,0.5);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 40px;
+            color: white;
+            font-size: 40px;
+            cursor: pointer;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            border-radius: 10px;
+            padding: 15px 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1001;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            border-left: 4px solid #4CAF50;
+        }
+
+        .notification.info {
+            border-left: 4px solid #2196F3;
+        }
+
+        @media (max-width: 768px) {
+            .gallery-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 15px;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Image Gallery Generator</h1>
+        <div class="subtitle">Create, preview, and manage generated images</div>
+
+        <!-- Controls Panel -->
+        <div class="controls">
+            <h2>🎮 Gallery Controls</h2>
+            <div class="button-group">
+                <button onclick="generateSimpleGallery()" class="btn-success">🖼️ Generate Simple Gallery (3 images)</button>
+                <button onclick="generateColorfulGallery()">🌈 Generate Colorful Gallery (6 images)</button>
+                <button onclick="generatePatternGallery()">🎨 Generate Pattern Gallery (9 images)</button>
+                <button onclick="clearGallery()" class="btn-danger">🗑️ Clear Gallery</button>
+            </div>
+            
+            <div class="settings">
+                <h3 style="margin-bottom: 15px; color: #666;">⚙️ Custom Image Settings</h3>
+                <div class="setting-group">
+                    <label>Image Width:</label>
+                    <input type="number" id="imgWidth" value="400" min="100" max="800">
+                </div>
+                <div class="setting-group">
+                    <label>Image Height:</label>
+                    <input type="number" id="imgHeight" value="300" min="100" max="600">
+                </div>
+                <div class="setting-group">
+                    <label>Background Color:</label>
+                    <input type="color" id="bgColor" value="#667eea">
+                </div>
+                <div class="setting-group">
+                    <label>Shape Color:</label>
+                    <input type="color" id="shapeColor" value="#ffffff">
+                </div>
+                <button onclick="generateCustomImage()" style="margin-top: 10px;">✨ Generate Custom Image</button>
+            </div>
+        </div>
+
+        <!-- Gallery -->
+        <div class="gallery">
+            <h2>📸 Image Gallery</h2>
+            <div id="galleryGrid" class="gallery-grid">
+                <div class="empty-gallery">
+                    🖼️ No images yet<br>
+                    Click a button above to generate images
+                </div>
+            </div>
+            <div class="stats" id="stats">
+                <strong>📊 Gallery Statistics</strong><br>
+                Images: <span id="imageCount">0</span> | 
+                Total Size: <span id="totalSize">0</span> bytes
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for full-size preview -->
+    <div id="modal" class="modal" onclick="closeModal()">
+        <span class="modal-close">&times;</span>
+        <img id="modalImage" src="" alt="Preview">
+    </div>
+
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // Store all generated images
+        let galleryImages = [];
+
+        // DOM elements
+        const galleryGrid = document.getElementById('galleryGrid');
+        const imageCountSpan = document.getElementById('imageCount');
+        const totalSizeSpan = document.getElementById('totalSize');
+        const modal = document.getElementById('modal');
+        const modalImage = document.getElementById('modalImage');
+
+        // Helper: Show notification
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type} show`;
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Helper: Format file size
+        function formatSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Helper: Update gallery display
+        function updateGallery() {
+            if (galleryImages.length === 0) {
+                galleryGrid.innerHTML = '<div class="empty-gallery">🖼️ No images yet<br>Click a button above to generate images</div>';
+                imageCountSpan.textContent = '0';
+                totalSizeSpan.textContent = '0 Bytes';
+                return;
+            }
+
+            let html = '';
+            let totalSize = 0;
+
+            galleryImages.forEach((image, index) => {
+                totalSize += image.size;
+                html += `
+                    <div class="gallery-item">
+                        <img src="${image.url}" alt="${image.name}" onclick="openModal('${image.url}')">
+                        <div class="gallery-item-info">
+                            <div class="gallery-item-title">${image.name}</div>
+                            <div class="gallery-item-size">${formatSize(image.size)}</div>
+                            <div class="gallery-item-actions">
+                                <button onclick="downloadImage(${index})">💾 Download</button>
+                                <button onclick="removeImage(${index})" style="background: #dc3545;">🗑️ Remove</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            galleryGrid.innerHTML = html;
+            imageCountSpan.textContent = galleryImages.length;
+            totalSizeSpan.textContent = formatSize(totalSize);
+        }
+
+        // Helper: Create image from canvas
+        function createImageFromCanvas(canvas, filename) {
+            return new Promise((resolve) => {
+                canvas.toBlob((blob) => {
+                    const file = new File([blob], filename, {
+                        type: 'image/png',
+                        lastModified: Date.now()
+                    });
+                    
+                    const url = URL.createObjectURL(file);
+                    resolve({
+                        file: file,
+                        url: url,
+                        name: filename,
+                        size: file.size
+                    });
+                }, 'image/png');
+            });
+        }
+
+        // Generate a simple shape on canvas
+        function drawShape(ctx, width, height, bgColor, shapeColor, shapeType, index) {
+            // Fill background
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, width, height);
+            
+            // Draw shapes
+            ctx.fillStyle = shapeColor;
+            ctx.strokeStyle = shapeColor;
+            ctx.lineWidth = 3;
+            
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const size = Math.min(width, height) * 0.4;
+            
+            switch(shapeType) {
+                case 'circle':
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, size / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+                case 'square':
+                    ctx.fillRect(centerX - size/2, centerY - size/2, size, size);
+                    break;
+                case 'triangle':
+                    ctx.beginPath();
+                    ctx.moveTo(centerX, centerY - size/2);
+                    ctx.lineTo(centerX + size/2, centerY + size/2);
+                    ctx.lineTo(centerX - size/2, centerY + size/2);
+                    ctx.fill();
+                    break;
+                case 'star':
+                    drawStar(ctx, centerX, centerY, 5, size/2, size/4);
+                    ctx.fill();
+                    break;
+            }
+            
+            // Add text
+            ctx.fillStyle = shapeColor;
+            ctx.font = `${Math.floor(size * 0.15)}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.fillText(`Image ${index + 1}`, centerX, height - 30);
+        }
+        
+        function drawStar(ctx, cx, cy, spikes, outerR, innerR) {
+            let rot = Math.PI / 2 * 3;
+            const step = Math.PI / spikes;
+            ctx.beginPath();
+            for (let i = 0; i < spikes; i++) {
+                const x = cx + Math.cos(rot) * outerR;
+                const y = cy + Math.sin(rot) * outerR;
+                ctx.lineTo(x, y);
+                rot += step;
+                
+                const x2 = cx + Math.cos(rot) * innerR;
+                const y2 = cy + Math.sin(rot) * innerR;
+                ctx.lineTo(x2, y2);
+                rot += step;
+            }
+            ctx.closePath();
+        }
+
+        // Generate simple gallery (3 images with basic shapes)
+        async function generateSimpleGallery() {
+            const width = parseInt(document.getElementById('imgWidth').value);
+            const height = parseInt(document.getElementById('imgHeight').value);
+            const shapes = ['circle', 'square', 'triangle'];
+            
+            for (let i = 0; i < shapes.length; i++) {
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                
+                const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1'];
+                drawShape(ctx, width, height, colors[i], '#FFFFFF', shapes[i], i);
+                
+                const imageData = await createImageFromCanvas(canvas, `simple_image_${i + 1}_${Date.now()}.png`);
+                galleryImages.push(imageData);
+            }
+            
+            updateGallery();
+            showNotification(`✅ Generated ${shapes.length} simple images!`, 'success');
+        }
+
+        // Generate colorful gallery
+        async function generateColorfulGallery() {
+            const width = parseInt(document.getElementById('imgWidth').value);
+            const height = parseInt(document.getElementById('imgHeight').value);
+            const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD'];
+            
+            for (let i = 0; i < colors.length; i++) {
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                
+                // Create gradient background
+                const gradient = ctx.createLinearGradient(0, 0, width, height);
+                gradient.addColorStop(0, colors[i]);
+                gradient.addColorStop(1, '#ffffff');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, width, height);
+                
+                // Draw circles
+                ctx.fillStyle = '#ffffff';
+                for (let j = 0; j < 20; j++) {
+                    ctx.beginPath();
+                    ctx.arc(
+                        Math.random() * width,
+                        Math.random() * height,
+                        Math.random() * 30 + 5,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.fill();
+                }
+                
+                // Add text
+                ctx.fillStyle = colors[i];
+                ctx.font = 'bold 24px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(`🌈 Color ${i + 1}`, width / 2, height / 2);
+                
+                const imageData = await createImageFromCanvas(canvas, `colorful_${i + 1}_${Date.now()}.png`);
+                galleryImages.push(imageData);
+            }
+            
+            updateGallery();
+            showNotification(`✅ Generated ${colors.length} colorful images!`, 'success');
+        }
+
+        // Generate pattern gallery
+        async function generatePatternGallery() {
+            const width = parseInt(document.getElementById('imgWidth').value);
+            const height = parseInt(document.getElementById('imgHeight').value);
+            const patterns = ['stripes', 'dots', 'checkerboard', 'zigzag', 'waves', 'triangles', 'hexagons', 'spiral', 'mandala'];
+            
+            for (let i = 0; i < patterns.length; i++) {
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                
+                // Background
+                ctx.fillStyle = `hsl(${i * 40}, 70%, 50%)`;
+                ctx.fillRect(0, 0, width, height);
+                
+                // Draw pattern based on type
+                ctx.fillStyle = 'white';
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 3;
+                
+                switch(patterns[i]) {
+                    case 'stripes':
+                        for (let j = 0; j < 20; j++) {
+                            ctx.fillRect(j * 40, 0, 20, height);
+                        }
+                        break;
+                    case 'dots':
+                        for (let j = 0; j < 50; j++) {
+                            ctx.beginPath();
+                            ctx.arc(Math.random() * width, Math.random() * height, 8, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                        break;
+                    case 'checkerboard':
+                        const size = 40;
+                        for (let x = 0; x < width; x += size) {
+                            for (let y = 0; y < height; y += size) {
+                                if ((x + y) % (size * 2) === 0) {
+                                    ctx.fillRect(x, y, size, size);
+                                }
+                            }
+                        }
+                        break;
+                    default:
+                        for (let j = 0; j < 30; j++) {
+                            ctx.beginPath();
+                            ctx.moveTo(Math.random() * width, Math.random() * height);
+                            ctx.lineTo(Math.random() * width, Math.random() * height);
+                            ctx.stroke();
+                        }
+                }
+                
+                // Add text
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 20px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(patterns[i].toUpperCase(), width / 2, height - 30);
+                
+                const imageData = await createImageFromCanvas(canvas, `pattern_${patterns[i]}_${Date.now()}.png`);
+                galleryImages.push(imageData);
+            }
+            
+            updateGallery();
+            showNotification(`✅ Generated ${patterns.length} pattern images!`, 'success');
+        }
+
+        // Generate custom image
+        async function generateCustomImage() {
+            const width = parseInt(document.getElementById('imgWidth').value);
+            const height = parseInt(document.getElementById('imgHeight').value);
+            const bgColor = document.getElementById('bgColor').value;
+            const shapeColor = document.getElementById('shapeColor').value;
+            
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            
+            // Background
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, width, height);
+            
+            // Draw multiple shapes
+            const shapes = ['circle', 'square', 'triangle', 'star'];
+            for (let i = 0; i < shapes.length; i++) {
+                ctx.save();
+                ctx.translate(width / 2, height / 2);
+                ctx.rotate((i * Math.PI * 2) / shapes.length);
+                ctx.fillStyle = shapeColor;
+                
+                const size = Math.min(width, height) * 0.15;
+                switch(shapes[i]) {
+                    case 'circle':
+                        ctx.beginPath();
+                        ctx.arc(100, 0, size / 2, 0, Math.PI * 2);
+                        ctx.fill();
+                        break;
+                    case 'square':
+                        ctx.fillRect(70 - size/2, -size/2, size, size);
+                        break;
+                    case 'triangle':
+                        ctx.beginPath();
+                        ctx.moveTo(70, -size/2);
+                        ctx.lineTo(70 + size/2, size/2);
+                        ctx.lineTo(70 - size/2, size/2);
+                        ctx.fill();
+                        break;
+                    case 'star':
+                        drawStar(ctx, 70, 0, 5, size/2, size/4);
+                        ctx.fill();
+                        break;
+                }
+                ctx.restore();
+            }
+            
+            // Add text
+            ctx.fillStyle = shapeColor;
+            ctx.font = `bold ${Math.floor(height * 0.08)}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.fillText('Custom Image', width / 2, height - 50);
+            
+            const imageData = await createImageFromCanvas(canvas, `custom_image_${Date.now()}.png`);
+            galleryImages.push(imageData);
+            updateGallery();
+            showNotification(`✅ Generated custom image!`, 'success');
+        }
+
+        // Download image
+        function downloadImage(index) {
+            const image = galleryImages[index];
+            const link = document.createElement('a');
+            link.href = image.url;
+            link.download = image.name;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showNotification(`💾 Downloaded: ${image.name}`, 'success');
+        }
+
+        // Remove image
+        function removeImage(index) {
+            const image = galleryImages[index];
+            URL.revokeObjectURL(image.url);
+            galleryImages.splice(index, 1);
+            updateGallery();
+            showNotification(`🗑️ Removed image`, 'info');
+        }
+
+        // Clear all images
+        function clearGallery() {
+            galleryImages.forEach(image => URL.revokeObjectURL(image.url));
+            galleryImages = [];
+            updateGallery();
+            showNotification('🗑️ Gallery cleared', 'info');
+        }
+
+        // Open modal for full-size preview
+        function openModal(imageUrl) {
+            modalImage.src = imageUrl;
+            modal.classList.add('active');
+        }
+
+        // Close modal
+        function closeModal() {
+            modal.classList.remove('active');
+            modalImage.src = '';
+        }
+
+        // Clean up on page unload
+        window.addEventListener('beforeunload', () => {
+            galleryImages.forEach(image => URL.revokeObjectURL(image.url));
+        });
+
+        // Make functions global
+        window.generateSimpleGallery = generateSimpleGallery;
+        window.generateColorfulGallery = generateColorfulGallery;
+        window.generatePatternGallery = generatePatternGallery;
+        window.generateCustomImage = generateCustomImage;
+        window.clearGallery = clearGallery;
+        window.downloadImage = downloadImage;
+        window.removeImage = removeImage;
+        window.openModal = openModal;
+        window.closeModal = closeModal;
+        
+        // Initial log
+        console.log('Image Gallery Generator Ready!');
+        console.log('Canvas API supported:', !!document.createElement('canvas').getContext);
+    </script>
+</body>
+</html>

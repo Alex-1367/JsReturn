@@ -1,4 +1,4 @@
-function createCancellablePromise() {
+export function createCancellablePromise() {
     let cancel;
     
     const promise = new Promise((resolve, reject) => {
